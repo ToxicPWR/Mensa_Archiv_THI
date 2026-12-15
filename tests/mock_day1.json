@@ -1,0 +1,8 @@
+{"data":{"food":{"errors":[],"foodData":[
+ {"timestamp":"2026-12-13T23:00:00.000Z","meals":[
+   {"id":"1","name":{"de":"Schnitzel \"Wiener Art\" mit Pommes [Wz,Ei]","en":"Schnitzel with fries"},"category":"main","prices":{"student":3.9,"employee":5.2,"guest":6.5},"allergens":["Wz","Ei"],"flags":[],"static":false,"restaurant":"IngolstadtMensa","nutrition":{"kcal":850}},
+   {"id":"2","name":{"de":"Gemüsecreme, mit Brötchen","en":"Veg soup"},"category":"soup","prices":{"student":1.6,"employee":2.6,"guest":3.2},"allergens":[],"flags":["Veg"],"static":false,"restaurant":"IngolstadtMensa","nutrition":null},
+   {"id":"3","name":{"de":"Salatbuffet","en":"Salad bar"},"category":"salad","prices":{"student":null,"employee":null,"guest":null},"allergens":null,"flags":null,"static":true,"restaurant":"IngolstadtMensa","nutrition":null}]},
+ {"timestamp":"2026-12-15","meals":[
+   {"id":"4","name":{"de":"Cordon bleu","en":"Cordon bleu"},"category":"main","prices":{"student":4.5,"employee":5.9,"guest":7.2},"allergens":["Wz"],"flags":[],"static":false,"restaurant":"IngolstadtMensa","nutrition":{"kcal":900}}]}
+]}}}
