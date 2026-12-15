@@ -9,6 +9,7 @@ ein dauerhaftes Archiv:
 Aufruf:
   python3 scraper/scrape.py                 # normaler Lauf
   python3 scraper/scrape.py --dump          # nur Antwort anzeigen, nichts speichern
+  python3 scraper/scrape.py --introspect    # Schema der API anzeigen (Fehlersuche)
   python3 scraper/scrape.py --from-file x.json   # Antwort aus Datei statt aus dem Netz (Tests)
 
 Nur Standardbibliothek, keine Installation nötig.
@@ -34,27 +35,32 @@ CSV_PATH = ROOT / "docs" / "meals.csv"
 RAW_DIR = ROOT / "data" / "raw"
 TZ = ZoneInfo("Europe/Berlin")
 
-QUERY = """
-query Food($locations: [String!]) {
-  food(locations: $locations) {
-    foodData {
-      timestamp
-      meals {
-        id
-        name { de en }
-        category
-        prices { student employee guest }
-        allergens
-        flags
-        static
-        restaurant
-        nutrition { kcal }
-      }
-    }
-    errors { location message }
-  }
-}
-"""
+def build_query(with_nutrition: bool = True, with_static: bool = True) -> str:
+    """Baut die GraphQL-Abfrage. Bei Schema-Änderungen wird auf einfachere Varianten ausgewichen."""
+    meal_fields = [
+        "id", "name { de en }", "category",
+        "prices { student employee guest }", "allergens", "flags", "restaurant",
+    ]
+    if with_static:
+        meal_fields.append("static")
+    if with_nutrition:
+        meal_fields.append("nutrition { kcal }")
+    body = "\n        ".join(meal_fields)
+    return (
+        "query Food($locations: [String!]) {\n"
+        "  food(locations: $locations) {\n"
+        "    foodData {\n      timestamp\n      meals {\n        " + body + "\n      }\n    }\n"
+        "    errors { location message }\n"
+        "  }\n}\n"
+    )
+
+
+# Reihenfolge: vollständig -> ohne Nährwerte -> ohne Nährwerte und ohne 'static'
+QUERY_VARIANTS = [
+    ("vollständig", build_query(True, True)),
+    ("ohne Nährwerte", build_query(False, True)),
+    ("minimal", build_query(False, False)),
+]
 
 FIELDS = [
     "date", "restaurant", "category", "name_de", "name_en",
@@ -84,8 +90,9 @@ def normalize_date(ts) -> str:
     return dt.date().isoformat()
 
 
-def fetch_from_api() -> dict:
-    payload = json.dumps({"query": QUERY, "variables": {"locations": LOCATIONS}}).encode("utf-8")
+def post_graphql(query: str, variables: dict | None = None) -> dict:
+    """Schickt eine GraphQL-Anfrage. Bei HTTP-Fehlern wird die Antwort des Servers mit ausgegeben."""
+    payload = json.dumps({"query": query, "variables": variables or {}}).encode("utf-8")
     req = urllib.request.Request(
         API_URL,
         data=payload,
@@ -100,11 +107,57 @@ def fetch_from_api() -> dict:
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")[:2000]
+            if 400 <= e.code < 500:
+                # Client-Fehler (z. B. ungültige Abfrage) ändern sich beim Wiederholen nicht
+                raise QueryRejected(e.code, body)
+            last_err = f"HTTP {e.code}: {body}"
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-            last_err = e
-            print(f"Abruf-Versuch {attempt}/3 fehlgeschlagen: {e}", file=sys.stderr)
-            time.sleep(5 * attempt)
+            last_err = str(e)
+        print(f"Abruf-Versuch {attempt}/3 fehlgeschlagen: {last_err}", file=sys.stderr)
+        time.sleep(5 * attempt)
     raise SystemExit(f"API nicht erreichbar: {last_err}")
+
+
+class QueryRejected(Exception):
+    def __init__(self, code: int, body: str):
+        super().__init__(f"HTTP {code}")
+        self.code, self.body = code, body
+
+
+def fetch_from_api() -> dict:
+    last = None
+    for label, query in QUERY_VARIANTS:
+        try:
+            resp = post_graphql(query, {"locations": LOCATIONS})
+        except QueryRejected as e:
+            print(f"Abfrage-Variante '{label}' abgelehnt (HTTP {e.code}). Antwort des Servers:\n{e.body}\n",
+                  file=sys.stderr)
+            last = e
+            continue
+        if resp.get("errors") and not resp.get("data"):
+            print(f"Abfrage-Variante '{label}' mit GraphQL-Fehler: "
+                  f"{json.dumps(resp['errors'], ensure_ascii=False)[:2000]}\n", file=sys.stderr)
+            last = resp
+            continue
+        if label != "vollständig":
+            print(f"Hinweis: Es wurde die Variante '{label}' verwendet. Das Schema hat sich wohl geändert.",
+                  file=sys.stderr)
+        return resp
+    raise SystemExit("Keine Abfrage-Variante wurde akzeptiert. Details stehen oben; "
+                     "mit `python3 scraper/scrape.py --introspect` lässt sich das aktuelle Schema ansehen.")
+
+
+def introspect() -> None:
+    """Gibt die Felder der relevanten Typen aus, um die Abfrage an das echte Schema anzupassen."""
+    q = """{ food: __type(name: "Query") { fields { name args { name type { name kind ofType { name kind } } } } }
+             meal: __type(name: "Meal") { fields { name } }
+             day: __type(name: "Food") { fields { name } } }"""
+    try:
+        print(json.dumps(post_graphql(q), indent=2, ensure_ascii=False))
+    except QueryRejected as e:
+        print(f"Introspektion abgelehnt (HTTP {e.code}):\n{e.body}")
 
 
 def num(x):
@@ -202,7 +255,12 @@ def main() -> None:
     ap.add_argument("--dump", action="store_true", help="Antwort ausgeben, nichts speichern")
     ap.add_argument("--from-file", help="Antwort aus JSON-Datei lesen (Tests)")
     ap.add_argument("--today", help="Datum überschreiben (Tests), Format YYYY-MM-DD")
+    ap.add_argument("--introspect", action="store_true", help="Schema-Felder der API ausgeben (Fehlersuche)")
     args = ap.parse_args()
+
+    if args.introspect:
+        introspect()
+        return
 
     today = args.today or today_berlin()
 
