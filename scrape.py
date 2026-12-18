@@ -1,73 +1,58 @@
 #!/usr/bin/env python3
 """
-Holt den Mensa-Speiseplan über die Neuland-GraphQL-API und pflegt damit
-ein dauerhaftes Archiv:
+Holt den Speiseplan der Mensa direkt aus dem XML-Feed des Studierendenwerks Erlangen-Nürnberg
+(die Quelle hinter werkswelt.de) und pflegt damit ein dauerhaftes Archiv:
 
   docs/meals.csv              <- eine Zeile pro Gericht und Tag (Hauptdatenbestand)
-  data/raw/YYYY-MM-DD.json.gz <- unveränderte API-Antwort des Abruftags (zum späteren Neu-Auswerten)
+  data/raw/YYYY-MM-DD.xml.gz  <- unveränderte Feed-Datei des Abruftags (zum späteren Neu-Auswerten)
 
 Aufruf:
-  python3 scraper/scrape.py                 # normaler Lauf
-  python3 scraper/scrape.py --dump          # nur Antwort anzeigen, nichts speichern
-  python3 scraper/scrape.py --introspect    # Schema der API anzeigen (Fehlersuche)
-  python3 scraper/scrape.py --from-file x.json   # Antwort aus Datei statt aus dem Netz (Tests)
+  python3 scraper/scrape.py                      # normaler Lauf
+  python3 scraper/scrape.py --dump               # Feed anzeigen, nichts speichern
+  python3 scraper/scrape.py --from-file x.xml    # Feed aus Datei statt aus dem Netz (Tests)
+
+Einstellungen über Umgebungsvariablen (alle optional):
+  MENSA_FEED       Name des Feeds ohne ".xml" (Standard: mensa-ingolstadt)
+  MENSA_FEED_URL   komplette URL, überschreibt alles andere
 
 Nur Standardbibliothek, keine Installation nötig.
 """
 import argparse
 import csv
 import gzip
-import json
 import os
+import re
 import sys
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-API_URL = os.environ.get("MENSA_API_URL", "https://api.neuland.app/graphql")
-LOCATIONS = [s.strip() for s in os.environ.get("MENSA_LOCATIONS", "IngolstadtMensa").split(",") if s.strip()]
+FEED_BASE = os.environ.get("MENSA_FEED_BASE", "https://www.max-manager.de/daten-extern/sw-erlangen-nuernberg/xml")
+FEED = os.environ.get("MENSA_FEED", "mensa-ingolstadt")
+FEED_URL = os.environ.get("MENSA_FEED_URL", f"{FEED_BASE}/{FEED}.xml")
 
 ROOT = Path(__file__).resolve().parent.parent
 CSV_PATH = ROOT / "docs" / "meals.csv"
 RAW_DIR = ROOT / "data" / "raw"
 TZ = ZoneInfo("Europe/Berlin")
 
-def build_query(with_nutrition: bool = True, with_static: bool = True) -> str:
-    """Baut die GraphQL-Abfrage. Bei Schema-Änderungen wird auf einfachere Varianten ausgewichen."""
-    meal_fields = [
-        "id", "name { de en }", "category",
-        "prices { student employee guest }", "allergens", "flags", "restaurant",
-    ]
-    if with_static:
-        meal_fields.append("static")
-    if with_nutrition:
-        meal_fields.append("nutrition { kcal }")
-    body = "\n        ".join(meal_fields)
-    return (
-        "query Food($locations: [String!]) {\n"
-        "  food(locations: $locations) {\n"
-        "    foodData {\n      timestamp\n      meals {\n        " + body + "\n      }\n    }\n"
-        "    errors { location message }\n"
-        "  }\n}\n"
-    )
-
-
-# Reihenfolge: vollständig -> ohne Nährwerte -> ohne Nährwerte und ohne 'static'
-QUERY_VARIANTS = [
-    ("vollständig", build_query(True, True)),
-    ("ohne Nährwerte", build_query(False, True)),
-    ("minimal", build_query(False, False)),
-]
-
 FIELDS = [
-    "date", "restaurant", "category", "name_de", "name_en",
+    "date", "restaurant", "slot", "category", "name_de",
     "price_student", "price_employee", "price_guest",
-    "allergens", "flags", "static", "kcal", "first_seen", "last_seen",
+    "allergens", "flags", "kcal", "first_seen", "last_seen",
 ]
-KEY_FIELDS = ("date", "restaurant", "category", "name_de")
+KEY_FIELDS = ("date", "restaurant", "slot", "name_de")
+
+# Kürzel in Klammern hinter Gerichtsnamen, z. B. "(Wz,Ei)" oder "(1,7,9,Sen,Su)".
+# Nur Klammern, die AUSSCHLIESSLICH aus diesen Kürzeln bestehen, werden aus dem Namen entfernt.
+ALLERGEN_CODES = {
+    "Wz", "Ro", "Ge", "Hf", "Kr", "Ei", "Er", "So", "Mi", "Man", "Hs", "Wa", "Ka", "Pe", "Pa",
+    "Pi", "Mac", "Sel", "Sen", "Ses", "Su", "Lu", "We", "Fi", "Gf", "Veg", "MiV",
+}
 
 
 def today_berlin() -> str:
@@ -75,11 +60,11 @@ def today_berlin() -> str:
 
 
 def normalize_date(ts) -> str:
-    """Macht aus dem 'timestamp'-Feld der API ein Datum YYYY-MM-DD (Zeitzone Berlin)."""
+    """Unix-Zeit (Sekunden) oder ISO-Datum -> YYYY-MM-DD in deutscher Zeit."""
     s = str(ts).strip()
-    if s.isdigit():  # Unix-Zeit (Sekunden oder Millisekunden)
+    if s.isdigit():
         n = int(s)
-        if n > 10 ** 11:
+        if n > 10 ** 11:  # Millisekunden
             n //= 1000
         return datetime.fromtimestamp(n, TZ).date().isoformat()
     if len(s) == 10 and s[4] == "-" and s[7] == "-":
@@ -90,15 +75,11 @@ def normalize_date(ts) -> str:
     return dt.date().isoformat()
 
 
-def post_graphql(query: str, variables: dict | None = None) -> dict:
-    """Schickt eine GraphQL-Anfrage. Bei HTTP-Fehlern wird die Antwort des Servers mit ausgegeben."""
-    payload = json.dumps({"query": query, "variables": variables or {}}).encode("utf-8")
+def fetch_feed() -> bytes:
     req = urllib.request.Request(
-        API_URL,
-        data=payload,
+        FEED_URL,
         headers={
-            "Content-Type": "application/json",
-            "Accept": "application/json",
+            "Accept": "application/xml,text/xml,*/*",
             "User-Agent": "mensa-archiv/1.0 (privates, nicht-kommerzielles Hobbyprojekt)",
         },
     )
@@ -106,91 +87,88 @@ def post_graphql(query: str, variables: dict | None = None) -> dict:
     for attempt in range(1, 4):
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+                return resp.read()
         except urllib.error.HTTPError as e:
-            body = e.read().decode("utf-8", errors="replace")[:2000]
             if 400 <= e.code < 500:
-                # Client-Fehler (z. B. ungültige Abfrage) ändern sich beim Wiederholen nicht
-                raise QueryRejected(e.code, body)
-            last_err = f"HTTP {e.code}: {body}"
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+                raise SystemExit(
+                    f"Feed nicht abrufbar (HTTP {e.code}): {FEED_URL}\n"
+                    "Falls sich die Adresse geändert hat, MENSA_FEED_URL setzen (siehe README)."
+                )
+            last_err = f"HTTP {e.code}"
+        except (urllib.error.URLError, TimeoutError) as e:
             last_err = str(e)
         print(f"Abruf-Versuch {attempt}/3 fehlgeschlagen: {last_err}", file=sys.stderr)
         time.sleep(5 * attempt)
-    raise SystemExit(f"API nicht erreichbar: {last_err}")
+    raise SystemExit(f"Feed nicht erreichbar: {last_err}")
 
 
-class QueryRejected(Exception):
-    def __init__(self, code: int, body: str):
-        super().__init__(f"HTTP {code}")
-        self.code, self.body = code, body
+def clean_title(title: str) -> tuple[str, list[str]]:
+    """Entfernt Allergen-/Zusatzstoff-Kürzel aus dem Namen und gibt sie getrennt zurück."""
+    found: list[str] = []
+
+    def repl(m: re.Match) -> str:
+        tokens = [t.strip() for t in m.group(1).split(",")]
+        ok = tokens and all(
+            (t.isdigit() and 1 <= int(t) <= 40) or t in ALLERGEN_CODES for t in tokens
+        )
+        if not ok:
+            return m.group(0)
+        found.extend(tokens)
+        return ""
+
+    name = re.sub(r"\(([^()]*)\)", repl, title)
+    name = re.sub(r"\s+", " ", name).strip()
+    name = re.sub(r"\s+([,.;:])", r"\1", name)
+    return name, list(dict.fromkeys(found))
 
 
-def fetch_from_api() -> dict:
-    last = None
-    for label, query in QUERY_VARIANTS:
-        try:
-            resp = post_graphql(query, {"locations": LOCATIONS})
-        except QueryRejected as e:
-            print(f"Abfrage-Variante '{label}' abgelehnt (HTTP {e.code}). Antwort des Servers:\n{e.body}\n",
-                  file=sys.stderr)
-            last = e
-            continue
-        if resp.get("errors") and not resp.get("data"):
-            print(f"Abfrage-Variante '{label}' mit GraphQL-Fehler: "
-                  f"{json.dumps(resp['errors'], ensure_ascii=False)[:2000]}\n", file=sys.stderr)
-            last = resp
-            continue
-        if label != "vollständig":
-            print(f"Hinweis: Es wurde die Variante '{label}' verwendet. Das Schema hat sich wohl geändert.",
-                  file=sys.stderr)
-        return resp
-    raise SystemExit("Keine Abfrage-Variante wurde akzeptiert. Details stehen oben; "
-                     "mit `python3 scraper/scrape.py --introspect` lässt sich das aktuelle Schema ansehen.")
-
-
-def introspect() -> None:
-    """Gibt die Felder der relevanten Typen aus, um die Abfrage an das echte Schema anzupassen."""
-    q = """{ food: __type(name: "Query") { fields { name args { name type { name kind ofType { name kind } } } } }
-             meal: __type(name: "Meal") { fields { name } }
-             day: __type(name: "Food") { fields { name } } }"""
+def num(text: str | None) -> str:
+    """'3,79' -> '3.79'; '-', leer oder unlesbar -> ''."""
+    s = (text or "").strip().replace(",", ".")
     try:
-        print(json.dumps(post_graphql(q), indent=2, ensure_ascii=False))
-    except QueryRejected as e:
-        print(f"Introspektion abgelehnt (HTTP {e.code}):\n{e.body}")
+        return f"{float(s):.2f}".rstrip("0").rstrip(".")
+    except ValueError:
+        return ""
 
 
-def num(x):
-    return "" if x is None else f"{float(x):.2f}".rstrip("0").rstrip(".")
+def normalize_category(slot: str) -> str:
+    s = slot.strip()
+    if s.lower().startswith("essen"):
+        return "Hauptgericht"
+    return s
 
 
-def rows_from_response(resp: dict, fetched_on: str) -> list[dict]:
-    if resp.get("errors") and not resp.get("data"):
-        raise SystemExit(f"GraphQL-Fehler: {json.dumps(resp['errors'], ensure_ascii=False)}")
-    food = (resp.get("data") or {}).get("food") or {}
-    if food.get("errors"):
-        raise SystemExit(f"Fehler der Essens-Abfrage: {json.dumps(food['errors'], ensure_ascii=False)}")
+def rows_from_feed(xml_bytes: bytes, fetched_on: str) -> list[dict]:
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError as e:
+        raise SystemExit(f"Feed ist kein gültiges XML: {e}")
+    if root.tag != "speiseplan":
+        raise SystemExit(f"Unerwartetes Format: Wurzelelement '{root.tag}' statt 'speiseplan'.")
 
     rows = []
-    for day in food.get("foodData") or []:
-        day_date = normalize_date(day["timestamp"])
-        for m in day.get("meals") or []:
-            name = m.get("name") or {}
-            prices = m.get("prices") or {}
-            nutrition = m.get("nutrition") or {}
+    for tag in root.findall("tag"):
+        day = normalize_date(tag.get("timestamp", ""))
+        for item in tag.findall("item"):
+            title = (item.findtext("title") or "").strip()
+            if not title:       # leere Platzhalter-Einträge überspringen
+                continue
+            slot = (item.findtext("category") or "").strip()
+            name, allergens = clean_title(title)
+            icons = re.findall(r"infomax-food-icon\s+([A-Za-z0-9_-]+)", item.findtext("piktogramme") or "")
+            kcal = num(item.findtext("kcal"))
             rows.append({
-                "date": day_date,
-                "restaurant": m.get("restaurant") or "",
-                "category": m.get("category") or "",
-                "name_de": (name.get("de") or "").strip(),
-                "name_en": (name.get("en") or "").strip(),
-                "price_student": num(prices.get("student")),
-                "price_employee": num(prices.get("employee")),
-                "price_guest": num(prices.get("guest")),
-                "allergens": "|".join(m.get("allergens") or []),
-                "flags": "|".join(m.get("flags") or []),
-                "static": "1" if m.get("static") else "0",
-                "kcal": num(nutrition.get("kcal")),
+                "date": day,
+                "restaurant": FEED,
+                "slot": slot,
+                "category": normalize_category(slot),
+                "name_de": name,
+                "price_student": num(item.findtext("preis1")),
+                "price_employee": num(item.findtext("preis2")),
+                "price_guest": num(item.findtext("preis3")),
+                "allergens": "|".join(allergens),
+                "flags": "|".join(dict.fromkeys(icons)),
+                "kcal": "" if kcal in ("", "0") else kcal,   # 0 kcal bedeutet hier "unbekannt"
                 "first_seen": fetched_on,
                 "last_seen": fetched_on,
             })
@@ -205,16 +183,16 @@ def load_csv() -> dict:
     if not CSV_PATH.exists():
         return {}
     with CSV_PATH.open(newline="", encoding="utf-8") as f:
-        return {key_of(r): r for r in csv.DictReader(f)}
+        reader = csv.DictReader(f)
+        return {key_of(r): r for r in reader if all(k in r for k in KEY_FIELDS)}
 
 
 def merge(existing: dict, incoming: list[dict], today: str) -> dict:
     """
-    - Neue Gerichte werden ergänzt.
-    - Bekannte Gerichte werden aktualisiert (first_seen bleibt erhalten).
-    - Vergangene Tage werden nie angefasst (die API liefert sie ohnehin nicht mehr).
-    - Für heutige/künftige Tage, die in der Antwort vorkommen, werden Gerichte entfernt,
-      die der Plan inzwischen nicht mehr enthält (Planänderungen).
+    - Neue Gerichte werden ergänzt, bekannte aktualisiert (first_seen bleibt erhalten).
+    - Vergangene Tage, die der Feed nicht mehr liefert, bleiben unangetastet.
+    - Für heutige/künftige Tage, die im Feed vorkommen, werden Gerichte entfernt, die der Plan
+      inzwischen nicht mehr enthält (Planänderungen).
     """
     incoming_keys = {key_of(r) for r in incoming}
     days_returned = {(r["date"], r["restaurant"]) for r in incoming}
@@ -237,56 +215,46 @@ def save_csv(data: dict) -> None:
     CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
     rows = sorted(data.values(), key=lambda r: key_of(r))
     with CSV_PATH.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
+        w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n", extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
 
 
-def save_raw(resp: dict, fetched_on: str) -> None:
+def save_raw(xml_bytes: bytes, fetched_on: str) -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
-    # mtime=0 -> identische Antwort ergibt identische Datei -> kein unnötiger Commit
-    with (RAW_DIR / f"{fetched_on}.json.gz").open("wb") as raw:
+    # mtime=0 -> identische Datei ergibt identische Ausgabe -> kein unnötiger Commit
+    with (RAW_DIR / f"{fetched_on}.xml.gz").open("wb") as raw:
         with gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as gz:
-            gz.write(json.dumps(resp, ensure_ascii=False, sort_keys=True).encode("utf-8"))
+            gz.write(xml_bytes)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dump", action="store_true", help="Antwort ausgeben, nichts speichern")
-    ap.add_argument("--from-file", help="Antwort aus JSON-Datei lesen (Tests)")
+    ap.add_argument("--dump", action="store_true", help="Feed ausgeben, nichts speichern")
+    ap.add_argument("--from-file", help="Feed aus XML-Datei lesen (Tests)")
     ap.add_argument("--today", help="Datum überschreiben (Tests), Format YYYY-MM-DD")
-    ap.add_argument("--introspect", action="store_true", help="Schema-Felder der API ausgeben (Fehlersuche)")
     args = ap.parse_args()
 
-    if args.introspect:
-        introspect()
-        return
-
     today = args.today or today_berlin()
-
-    if args.from_file:
-        resp = json.loads(Path(args.from_file).read_text(encoding="utf-8"))
-    else:
-        resp = fetch_from_api()
+    xml_bytes = Path(args.from_file).read_bytes() if args.from_file else fetch_feed()
 
     if args.dump:
-        print(json.dumps(resp, indent=2, ensure_ascii=False))
+        sys.stdout.write(xml_bytes.decode("utf-8", errors="replace"))
         return
 
-    incoming = rows_from_response(resp, today)
-    save_raw(resp, today)
+    incoming = rows_from_feed(xml_bytes, today)
+    save_raw(xml_bytes, today)
 
     if not incoming:
-        print("Warnung: Die API hat keine Gerichte geliefert (Ferien/Schließzeit oder Schema geändert?).")
+        print("Warnung: Der Feed enthält keine Gerichte (Ferien/Schließzeit oder Format geändert?).")
         return
 
-    existing = load_csv()
-    merged = merge(existing, incoming, today)
+    merged = merge(load_csv(), incoming, today)
     save_csv(merged)
 
     dates = sorted({r["date"] for r in incoming})
     print(f"{len(incoming)} Gerichte für {len(dates)} Tage ({dates[0]} bis {dates[-1]}); "
-          f"Archiv enthält jetzt {len(merged)} Zeilen.")
+          f"Archiv enthält jetzt {len(merged)} Zeilen. Quelle: {FEED_URL}")
 
 
 if __name__ == "__main__":

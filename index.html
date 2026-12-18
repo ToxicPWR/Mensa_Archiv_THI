@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mensa-Archiv</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2330; --muted: #5d6677; --card: #f4f6fa;
+    --bar: #3b6fd4; --bar-bg: #dfe5f0; --border: #d5dbe7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171f; --fg: #e8ebf2; --muted: #9aa3b5; --card: #1d2230;
+      --bar: #6c9bff; --bar-bg: #2a3145; --border: #343c52;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 28px 0 8px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .controls { display: grid; gap: 10px; margin: 16px 0; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .controls { grid-template-columns: 2fr 1fr; } }
+  input[type=search], select { width: 100%; padding: 10px 12px; font: inherit; color: var(--fg);
+         background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+  label.chk { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .summary { font-size: 1.05rem; }
+  .row { display: grid; grid-template-columns: 90px 1fr 120px; gap: 10px; align-items: center; margin: 6px 0; }
+  .bar { height: 14px; background: var(--bar-bg); border-radius: 7px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--bar); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-size: .9rem; }
+  .dates { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dates span { background: var(--bar-bg); border-radius: 6px; padding: 2px 8px; font-size: .85rem;
+                font-variant-numeric: tabular-nums; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  .hint { border-left: 4px solid var(--bar); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mensa-Archiv</h1>
+  <div class="muted" id="coverage">Lade Daten …</div>
+
+  <div class="controls">
+    <input type="search" id="term" placeholder="Gericht suchen, z. B. schnitzel  (mehrere mit Komma: cordon bleu, currywurst)" autofocus>
+    <select id="category" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
+  </div>
+
+  <div id="empty" class="card hint" hidden></div>
+
+  <div id="result" hidden>
+    <div class="card summary" id="summary"></div>
+
+    <h2>Pro Jahr</h2>
+    <div id="perYear"></div>
+
+    <h2>Pro Wochentag</h2>
+    <div class="muted">Anteil der Tage mit Plandaten, an denen das Gericht auftauchte.</div>
+    <div id="perWeekday"></div>
+
+    <h2>Abstand zwischen zwei Terminen</h2>
+    <div class="muted" id="gapInfo"></div>
+    <div id="gaps"></div>
+
+    <h2>Welche Gerichte wurden gefunden?</h2>
+    <div class="muted">Zur Kontrolle der Suche (zählt Einträge, nicht Tage).</div>
+    <ul id="names"></ul>
+
+    <h2>Alle Termine</h2>
+    <div class="dates" id="dates"></div>
+  </div>
+
+  <p class="muted" style="margin-top:40px">
+    Datenquelle: Speiseplan-Feed des Studierendenwerks Erlangen-Nürnberg, täglich automatisch archiviert.
+    Das Archiv beginnt erst mit dem ersten Abruf – frühere Jahre sind nicht enthalten.
+  </p>
+</main>
+
+<script src="analysis.js"></script>
+<script>
+(function () {
+  var WD = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+  var rows = [];
+  var $ = function (id) { return document.getElementById(id); };
+
+  function fmtDate(iso) { var p = iso.split("-"); return p[2] + "." + p[1] + "." + p[0]; }
+  function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
+
+  function barRow(label, match, total) {
+    var w = total ? (match / total) * 100 : 0;
+    return '<div class="row"><div>' + label + '</div>' +
+           '<div class="bar"><span style="width:' + w.toFixed(1) + '%"></span></div>' +
+           '<div class="num">' + match + ' / ' + total + ' (' + pct(match, total) + ' %)</div></div>';
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function render() {
+    var opts = { category: $("category").value };
+    var term = $("term").value;
+    var res = MensaAnalysis.analyze(rows, opts, term);
+
+    if (!rows.length) return;
+    $("coverage").textContent = res.dataDays
+      ? "Plandaten von " + fmtDate(res.firstDate) + " bis " + fmtDate(res.lastDate) + " an " + res.dataDays + " Tagen."
+      : "Keine Daten für diese Filter.";
+
+    var emptyBox = $("empty"), resultBox = $("result");
+    if (!MensaAnalysis.parseTerms(term).length) {
+      emptyBox.hidden = false; resultBox.hidden = true;
+      emptyBox.textContent = "Gib oben ein Gericht ein, z. B. „schnitzel“ oder „cordon bleu“.";
+      return;
+    }
+    if (!res.matchDates.length) {
+      emptyBox.hidden = false; resultBox.hidden = true;
+      emptyBox.textContent = "Keine Treffer im bisherigen Archiv.";
+      return;
+    }
+    emptyBox.hidden = true; resultBox.hidden = false;
+
+    $("summary").innerHTML = "An <b>" + res.matchDates.length + "</b> von " + res.dataDays +
+      " Tagen (" + pct(res.matchDates.length, res.dataDays) + " %) gab es ein passendes Gericht.";
+
+    $("perYear").innerHTML = res.perYear.map(function (y) {
+      return barRow(y.year, y.matchDays, y.dataDays);
+    }).join("");
+
+    $("perWeekday").innerHTML = res.perWeekday.map(function (d) {
+      return barRow(WD[d.weekday], d.matchDays, d.dataDays);
+    }).join("");
+
+    if (res.gapTable.length) {
+      var maxCount = Math.max.apply(null, res.gapTable.map(function (g) { return g.count; }));
+      $("gapInfo").textContent = "Kalendertage zwischen aufeinanderfolgenden Terminen. Durchschnitt: " +
+        res.avgGap.toFixed(1).replace(".", ",") + " Tage. Ausschläge bei 7 oder 14 deuten auf einen festen Rhythmus hin.";
+      $("gaps").innerHTML = res.gapTable.map(function (g) {
+        return '<div class="row"><div>' + g.days + ' Tage</div>' +
+               '<div class="bar"><span style="width:' + ((g.count / maxCount) * 100).toFixed(1) + '%"></span></div>' +
+               '<div class="num">' + g.count + '×</div></div>';
+      }).join("");
+    } else {
+      $("gapInfo").textContent = "Mindestens zwei Termine nötig.";
+      $("gaps").innerHTML = "";
+    }
+
+    $("names").innerHTML = res.names.slice(0, 15).map(function (n) {
+      return "<li>" + esc(n.name) + " <span class='muted'>(" + n.count + "×)</span></li>";
+    }).join("");
+
+    $("dates").innerHTML = res.matchDates.slice().reverse().map(function (d) {
+      var wd = WD[MensaAnalysis.weekdayIndex(d)].slice(0, 2);
+      return "<span>" + wd + " " + fmtDate(d) + "</span>";
+    }).join("");
+  }
+
+  function fillCategories() {
+    var cats = Array.from(new Set(rows.map(function (r) { return r.category; }).filter(Boolean))).sort();
+    var sel = $("category");
+    cats.forEach(function (c) {
+      var o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o);
+    });
+  }
+
+  ["term", "category"].forEach(function (id) {
+    $(id).addEventListener(id === "term" ? "input" : "change", render);
+  });
+
+  fetch("meals.csv", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .then(function (text) {
+      rows = MensaAnalysis.parseCSV(text);
+      if (!rows.length) {
+        $("coverage").textContent = "Noch keine Daten im Archiv – den Workflow einmal manuell starten (siehe README).";
+        return;
+      }
+      fillCategories();
+      render();
+    })
+    .catch(function (e) { $("coverage").textContent = "Daten konnten nicht geladen werden: " + e.message; });
+})();
+</script>
+</body>
+</html>
