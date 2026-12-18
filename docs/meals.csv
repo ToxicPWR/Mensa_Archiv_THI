@@ -1,1 +1,39 @@
-date,restaurant,category,name_de,name_en,price_student,price_employee,price_guest,allergens,flags,static,kcal,first_seen,last_seen
+date,restaurant,slot,category,name_de,price_student,price_employee,price_guest,allergens,flags,kcal,first_seen,last_seen
+2026-12-14,mensa-ingolstadt,Essen 1,Hauptgericht,"Schweineschnitzel ""Wiener Art"" mit Zitrone und Kartoffelsalat",3.79,4.99,7.58,Wz|Ei|1|7|9|Sen|Su,S,741,2026-12-18,2026-12-18
+2026-12-14,mensa-ingolstadt,Essen 4,Hauptgericht,Waldpilze in Kräuterrahm mit Semmelkloß,2.98,4.57,5.96,1|Wz|Mi|Sel|4|Ei,V,604,2026-12-18,2026-12-18
+2026-12-14,mensa-ingolstadt,Essen 5,Hauptgericht,Thai-Gemüse-Nudelpfanne mit Erdnüssen und Kokossoße,2.69,4.57,5.38,Wz|Er|So|Sel,veg,588,2026-12-18,2026-12-18
+2026-12-14,mensa-ingolstadt,Essen 7,Hauptgericht,Asianudeln mit Hähnchen und Gemüse,3.69,4.89,7.38,9|Wz|So|Su,G,664,2026-12-18,2026-12-18
+2026-12-14,mensa-ingolstadt,Suppe,Suppe,Blumenkohlsuppe,0.9,0.95,1.1,Veg,,173,2026-12-18,2026-12-18
+2026-12-14,mensa-ingolstadt,Suppe,Suppe,Blumenkohlsuppe in der Eintopfschale mit Brötchen,1.6,2.6,3.2,Veg|Wz|Ro|Ge,,329,2026-12-18,2026-12-18
+2026-12-15,mensa-ingolstadt,Essen 1,Hauptgericht,Schaschlikpfanne vom Schwein mit Curryreis,3.39,4.59,6.78,4|7|12|Gf,Gf|S,1054,2026-12-18,2026-12-18
+2026-12-15,mensa-ingolstadt,Essen 4,Hauptgericht,"Spätzlepfanne ""Gärtnerin Art"" mit Gemüsestreifen und Champignons dazu Schnittlauchsoße",2.36,4.57,4.72,1|Wz|Ei|Mi|Sel|9|13|Su,V|A,684,2026-12-18,2026-12-18
+2026-12-15,mensa-ingolstadt,Essen 5,Hauptgericht,Tortellini mit Gemüsefüllung dazu Tomaten-Chilipesto,3.24,4.57,6.48,Wz|So|Man|Sel,veg,955,2026-12-18,2026-12-18
+2026-12-15,mensa-ingolstadt,Suppe,Suppe,Gemüsecreme,0.9,0.95,1.1,Veg|So|Sel|Wz,,131,2026-12-18,2026-12-18
+2026-12-15,mensa-ingolstadt,Suppe,Suppe,Gemüsecremesuppe in der Eintopfschale mit Brötchen,1.6,2.6,3.2,Veg|So|Sel|Wz|Ro|Ge,,286,2026-12-18,2026-12-18
+2026-12-16,mensa-ingolstadt,Essen 4,Hauptgericht,Bandnudeln mit Garnelen in Tomaten-Cognac-Rahm dazu Rucola,3.49,4.69,6.98,Wz|Kr|Mi,A|MV,591,2026-12-18,2026-12-18
+2026-12-16,mensa-ingolstadt,Essen 5,Hauptgericht,"Soja-Kokos-Curry mit roter Beete, Champignons, Bohnen und Wildreis",2.89,4.57,5.78,5|Gf|So|Sen,Gf|veg,806,2026-12-18,2026-12-18
+2026-12-16,mensa-ingolstadt,Essen 7,Hauptgericht,Käsespätzle mit Röstzwiebeln,2.79,4.57,5.58,1|Wz|Ei|Mi,V,936,2026-12-18,2026-12-18
+2026-12-16,mensa-ingolstadt,Suppe,Suppe,Blumenkohlsuppe,0.9,0.95,1.1,Veg,,173,2026-12-18,2026-12-18
+2026-12-16,mensa-ingolstadt,Suppe,Suppe,Blumenkohlsuppe in der Eintopfschale mit Brötchen,1.6,2.6,3.2,Veg|Wz|Ro|Ge,,329,2026-12-18,2026-12-18
+2026-12-17,mensa-ingolstadt,Essen 1,Hauptgericht,Röstiecken auf Gemüsebett,2.58,4.57,5.16,Gf|1|Sel,veg|Gf,615,2026-12-18,2026-12-18
+2026-12-17,mensa-ingolstadt,Essen 2,Hauptgericht,Gebratenes Schweinehalssteak mit geschmorten Zwiebelragout,3.22,4.42,6.44,Gf|1|7|9|13|Su,S|Gf|A,793,2026-12-18,2026-12-18
+2026-12-17,mensa-ingolstadt,Essen 4,Hauptgericht,Falafel mit Pfirsich Chutney und Bulgur-Gemüsepfanne,3.69,4.89,7.38,Wz|7|Man,veg,809,2026-12-18,2026-12-18
+2026-12-17,mensa-ingolstadt,Essen 5,Hauptgericht,Röstiecken mit Apfelmus,2.58,4.57,5.16,7,,587,2026-12-18,2026-12-18
+2026-12-17,mensa-ingolstadt,Essen 7,Hauptgericht,"Putenbrustgeschnetzeltes ""Züricher Art"" mit Penne Rigate",3.53,4.73,7.06,Wz|Mi,G,789,2026-12-18,2026-12-18
+2026-12-17,mensa-ingolstadt,Suppe,Suppe,Eintopf mit Rindfleisch und Kartoffeln,0.9,0.95,1.2,1|7|Wz|Mi|Sel|Su,R|A,,2026-12-18,2026-12-18
+2026-12-17,mensa-ingolstadt,Suppe,Suppe,Eintopf mit Rindfleisch und Kartoffeln in der Eintopfschale mit Brötchen,1.6,2.6,3.2,1|7|Wz|Mi|Sel|Su|Ro|Ge,R|A,,2026-12-18,2026-12-18
+2026-12-18,mensa-ingolstadt,Essen 1,Hauptgericht,MSC Alaska Seelachsfilet in Eihülle mit Paprika - Dip und Kartoffeln,3.78,4.98,7.56,Wz|Ei|Fi|5|Mi|Sen,F|MSC,741,2026-12-18,2026-12-18
+2026-12-18,mensa-ingolstadt,Essen 4,Hauptgericht,Nudelpfanne mit italienischem Gemüse und Tomatensoße,2.39,4.57,4.78,Wz|1|Sel,veg,,2026-12-18,2026-12-18
+2026-12-18,mensa-ingolstadt,Essen 7,Hauptgericht,Kaiserschmarrn mit Mandeln und Rosinen dazu Apfelmus,2.64,4.57,5.28,Wz|Ei|Mi|Man|7,V,907,2026-12-18,2026-12-18
+2026-12-18,mensa-ingolstadt,Essen 8,Hauptgericht,Serbisches Reisfleisch vom Schwein,3.43,4.63,6.86,Wz|Mi,S,302,2026-12-18,2026-12-18
+2026-12-18,mensa-ingolstadt,Suppe,Suppe,Karottensuppe,0.9,0.95,1.1,1|Wz|Mi,V,152,2026-12-18,2026-12-18
+2026-12-18,mensa-ingolstadt,Suppe,Suppe,Karottensuppe in der Eintopfschale mit Brötchen,1.6,2.6,3.2,1|Wz|Mi|Ro|Ge,V,306,2026-12-18,2026-12-18
+2026-12-21,mensa-ingolstadt,Essen 1,Hauptgericht,Cevapcici mit Ajvar Dip und Djuvec Reis,3.49,4.69,6.98,Wz|Ei|Sen|5|Mi|1,R,1316,2026-12-18,2026-12-18
+2026-12-21,mensa-ingolstadt,Essen 2,Hauptgericht,Polenta-Käse-Knusperschnitte (BIO Qualität) mit Sour Cream-Dip,2.56,3.76,5.12,Ei|Mi|7,V,572,2026-12-18,2026-12-18
+2026-12-21,mensa-ingolstadt,Essen 7,Hauptgericht,Gegrilltes Seehechtfilet auf Tomaten-Zucchinigemüse mit Kräuterkartoffeln und einem Himbeerjoghurt,,,,Wz|Fi|Mi,F|MV|MSC,583,2026-12-18,2026-12-18
+2026-12-22,mensa-ingolstadt,Essen 1,Hauptgericht,"Hähnchenstreifen mit Kichererbsen ""Tajine Art"" mit Reis",3.63,4.83,7.26,Gf|Man,Gf|G,630,2026-12-18,2026-12-18
+2026-12-22,mensa-ingolstadt,Essen 4,Hauptgericht,Soja-Mais-Chili mit Paprikareis,5.39,6.59,10.78,Wz|So|Sel|Sen,veg,888,2026-12-18,2026-12-18
+2026-12-22,mensa-ingolstadt,Essen 7,Hauptgericht,Spinattortellini in Käsesoße mit gekochtem Schinken,,,,Wz|Ei|Mi|1|4|7|12,S,789,2026-12-18,2026-12-18
+2026-12-23,mensa-ingolstadt,Essen 1,Hauptgericht,Hähnchen Nuggets mit Aioli (Knoblauchmayonnaise) und Nudelsalat,3.89,5.09,7.78,Wz|5|Ei|Sen|1|4|7|9|Su,G,1108,2026-12-18,2026-12-18
+2026-12-23,mensa-ingolstadt,Essen 4,Hauptgericht,Fingernudeln in Bergkäsesoße mit geröstetem Wirsing und gehackten Haselnüssen,3.22,4.57,6.44,Wz|Mi|Hs,V,811,2026-12-18,2026-12-18
+2026-12-23,mensa-ingolstadt,Essen 5,Hauptgericht,"Blumenkohlragout ""Indische Art"" (scharf) mit Basmatireis",2.69,4.57,5.38,7|Wz|So|Sel,veg,515,2026-12-18,2026-12-18
