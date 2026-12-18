@@ -35,33 +35,6 @@ CSV_PATH = ROOT / "docs" / "meals.csv"
 RAW_DIR = ROOT / "data" / "raw"
 TZ = ZoneInfo("Europe/Berlin")
 
-def build_query(with_nutrition: bool = True, with_static: bool = True) -> str:
-    """Baut die GraphQL-Abfrage. Bei Schema-Änderungen wird auf einfachere Varianten ausgewichen."""
-    meal_fields = [
-        "id", "name { de en }", "category",
-        "prices { student employee guest }", "allergens", "flags", "restaurant",
-    ]
-    if with_static:
-        meal_fields.append("static")
-    if with_nutrition:
-        meal_fields.append("nutrition { kcal }")
-    body = "\n        ".join(meal_fields)
-    return (
-        "query Food($locations: [String!]) {\n"
-        "  food(locations: $locations) {\n"
-        "    foodData {\n      timestamp\n      meals {\n        " + body + "\n      }\n    }\n"
-        "    errors { location message }\n"
-        "  }\n}\n"
-    )
-
-
-# Reihenfolge: vollständig -> ohne Nährwerte -> ohne Nährwerte und ohne 'static'
-QUERY_VARIANTS = [
-    ("vollständig", build_query(True, True)),
-    ("ohne Nährwerte", build_query(False, True)),
-    ("minimal", build_query(False, False)),
-]
-
 FIELDS = [
     "date", "restaurant", "category", "name_de", "name_en",
     "price_student", "price_employee", "price_guest",
@@ -90,8 +63,43 @@ def normalize_date(ts) -> str:
     return dt.date().isoformat()
 
 
+# Felder, die wir am Gericht (Meal) gern hätten: (Feldname, Auswahl in der Abfrage)
+MEAL_WISHLIST = [
+    ("id", "id"),
+    ("name", "name { de en }"),
+    ("category", "category"),
+    ("prices", "prices { student employee guest }"),
+    ("allergens", "allergens"),
+    ("flags", "flags"),
+    ("static", "static"),
+    ("restaurant", "restaurant"),
+    ("nutrition", "nutrition { kcal }"),
+]
+OPTIONAL_MEAL_FIELDS = ("nutrition", "static")          # darauf verzichten wir notfalls
+DAY_FIELD_CANDIDATES = ("timestamp", "date")             # Feld mit dem Datum des Tages
+LOCATION_KEY_GUESSES = ("location", "restaurant", "name", "id", "key")
+
+
+def build_query(meal_selection: list[str], day_fields: list[str]) -> str:
+    meal = "\n        ".join(meal_selection)
+    day = "\n      ".join(day_fields)
+    return (
+        "query Food($locations: [LocationInput!]!) {\n"
+        "  food(locations: $locations) {\n"
+        f"    foodData {{\n      {day}\n      meals {{\n        {meal}\n      }}\n    }}\n"
+        "    errors { location message }\n"
+        "  }\n}\n"
+    )
+
+
+class QueryRejected(Exception):
+    def __init__(self, code: int, body: str):
+        super().__init__(f"HTTP {code}")
+        self.code, self.body = code, body
+
+
 def post_graphql(query: str, variables: dict | None = None) -> dict:
-    """Schickt eine GraphQL-Anfrage. Bei HTTP-Fehlern wird die Antwort des Servers mit ausgegeben."""
+    """Schickt eine GraphQL-Anfrage. Bei HTTP-Client-Fehlern wird die Serverantwort mitgegeben."""
     payload = json.dumps({"query": query, "variables": variables or {}}).encode("utf-8")
     req = urllib.request.Request(
         API_URL,
@@ -120,44 +128,105 @@ def post_graphql(query: str, variables: dict | None = None) -> dict:
     raise SystemExit(f"API nicht erreichbar: {last_err}")
 
 
-class QueryRejected(Exception):
-    def __init__(self, code: int, body: str):
-        super().__init__(f"HTTP {code}")
-        self.code, self.body = code, body
+TYPE_QUERY = """query($n: String!) { __type(name: $n) {
+  fields { name }
+  inputFields { name type { kind name ofType { kind name ofType { kind name ofType { kind name } } } } }
+} }"""
+
+
+def introspect_type(name: str) -> dict | None:
+    """Fragt die Felder eines Typs ab. None, falls Introspektion gesperrt oder der Typ unbekannt ist."""
+    try:
+        resp = post_graphql(TYPE_QUERY, {"n": name})
+    except QueryRejected:
+        return None
+    return ((resp.get("data") or {}).get("__type")) or None
+
+
+def base_type_name(t: dict | None) -> str | None:
+    while t and t.get("ofType"):
+        t = t["ofType"]
+    return (t or {}).get("name")
+
+
+def discover_location_keys() -> list[str]:
+    """Welches Feld von LocationInput nimmt den Standortnamen auf? Erst Introspektion, dann Raten."""
+    keys: list[str] = []
+    info = introspect_type("LocationInput")
+    if info and info.get("inputFields"):
+        fields = info["inputFields"]
+
+        def rank(f):
+            if base_type_name(f["type"]) == "RestaurantLocation":
+                return 0
+            return 1 if f["name"] in LOCATION_KEY_GUESSES else 2
+
+        keys = [f["name"] for f in sorted(fields, key=rank)][:2]
+        print(f"LocationInput-Felder laut API: {[f['name'] for f in fields]}", file=sys.stderr)
+    else:
+        print("Hinweis: Introspektion nicht verfügbar, Feldnamen für LocationInput werden geraten.",
+              file=sys.stderr)
+    return keys + [g for g in LOCATION_KEY_GUESSES if g not in keys]
+
+
+def discover_selections() -> tuple[list[list[str]], list[str]]:
+    """Gibt (Varianten der Meal-Auswahl, Datumsfelder des Tages) zurück, passend zum echten Schema."""
+    meal = introspect_type("Meal")
+    day = introspect_type("Food")
+    if meal and meal.get("fields"):
+        names = {f["name"] for f in meal["fields"]}
+        full = [sel for n, sel in MEAL_WISHLIST if n in names]
+        missing = [n for n, _ in MEAL_WISHLIST if n not in names]
+        if missing:
+            print(f"Hinweis: Gericht-Felder fehlen in der API: {missing}", file=sys.stderr)
+    else:
+        full = [sel for _, sel in MEAL_WISHLIST]
+    reduced = [sel for (n, sel) in MEAL_WISHLIST if sel in full and n not in OPTIONAL_MEAL_FIELDS]
+    variants = [full] + ([reduced] if reduced != full else [])
+
+    if day and day.get("fields"):
+        dnames = {f["name"] for f in day["fields"]}
+        day_fields = [f for f in DAY_FIELD_CANDIDATES if f in dnames] or ["timestamp"]
+    else:
+        day_fields = ["timestamp"]
+    return variants, day_fields
 
 
 def fetch_from_api() -> dict:
-    last = None
-    for label, query in QUERY_VARIANTS:
-        try:
-            resp = post_graphql(query, {"locations": LOCATIONS})
-        except QueryRejected as e:
-            print(f"Abfrage-Variante '{label}' abgelehnt (HTTP {e.code}). Antwort des Servers:\n{e.body}\n",
-                  file=sys.stderr)
-            last = e
-            continue
-        if resp.get("errors") and not resp.get("data"):
-            print(f"Abfrage-Variante '{label}' mit GraphQL-Fehler: "
-                  f"{json.dumps(resp['errors'], ensure_ascii=False)[:2000]}\n", file=sys.stderr)
-            last = resp
-            continue
-        if label != "vollständig":
-            print(f"Hinweis: Es wurde die Variante '{label}' verwendet. Das Schema hat sich wohl geändert.",
-                  file=sys.stderr)
-        return resp
+    variants, day_fields = discover_selections()
+    keys = discover_location_keys()
+    for key in keys:
+        variables = {"locations": [{key: loc} for loc in LOCATIONS]}
+        for i, selection in enumerate(variants):
+            query = build_query(selection, day_fields)
+            try:
+                resp = post_graphql(query, variables)
+            except QueryRejected as e:
+                print(f"Abgelehnt (Standort-Feld '{key}', Variante {i + 1}, HTTP {e.code}). "
+                      f"Antwort des Servers:\n{e.body}\n", file=sys.stderr)
+                if "ocation" in e.body:   # Problem liegt beim Standort-Argument -> anderes Feld probieren
+                    break
+                continue
+            if resp.get("errors") and not resp.get("data"):
+                msg = json.dumps(resp["errors"], ensure_ascii=False)[:2000]
+                print(f"GraphQL-Fehler (Standort-Feld '{key}', Variante {i + 1}):\n{msg}\n", file=sys.stderr)
+                if "ocation" in msg:
+                    break
+                continue
+            if i > 0:
+                print("Hinweis: Es wurde die reduzierte Feldauswahl verwendet.", file=sys.stderr)
+            print(f"Abfrage erfolgreich (Standort-Feld '{key}').", file=sys.stderr)
+            return resp
     raise SystemExit("Keine Abfrage-Variante wurde akzeptiert. Details stehen oben; "
-                     "mit `python3 scraper/scrape.py --introspect` lässt sich das aktuelle Schema ansehen.")
+                     "`python3 scraper/scrape.py --introspect` zeigt das Schema der API.")
 
 
 def introspect() -> None:
-    """Gibt die Felder der relevanten Typen aus, um die Abfrage an das echte Schema anzupassen."""
-    q = """{ food: __type(name: "Query") { fields { name args { name type { name kind ofType { name kind } } } } }
-             meal: __type(name: "Meal") { fields { name } }
-             day: __type(name: "Food") { fields { name } } }"""
-    try:
-        print(json.dumps(post_graphql(q), indent=2, ensure_ascii=False))
-    except QueryRejected as e:
-        print(f"Introspektion abgelehnt (HTTP {e.code}):\n{e.body}")
+    """Gibt die Felder der wichtigsten Typen aus (Fehlersuche)."""
+    for name in ("Query", "LocationInput", "RestaurantLocation", "Meal", "Food", "FoodResponse", "Prices", "Nutrition"):
+        print(f"--- {name}")
+        info = introspect_type(name)
+        print(json.dumps(info, indent=2, ensure_ascii=False) if info else "nicht verfügbar")
 
 
 def num(x):
@@ -173,7 +242,7 @@ def rows_from_response(resp: dict, fetched_on: str) -> list[dict]:
 
     rows = []
     for day in food.get("foodData") or []:
-        day_date = normalize_date(day["timestamp"])
+        day_date = normalize_date(day.get("timestamp") or day.get("date"))
         for m in day.get("meals") or []:
             name = m.get("name") or {}
             prices = m.get("prices") or {}
