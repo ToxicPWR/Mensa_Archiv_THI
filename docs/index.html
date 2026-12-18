@@ -49,7 +49,6 @@
   <div class="controls">
     <input type="search" id="term" placeholder="Gericht suchen, z. B. schnitzel  (mehrere mit Komma: cordon bleu, currywurst)" autofocus>
     <select id="category" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
-    <label class="chk"><input type="checkbox" id="static"> Dauerangebote (jeden Tag verfügbar) mitzählen</label>
   </div>
 
   <div id="empty" class="card hint" hidden></div>
@@ -77,7 +76,7 @@
   </div>
 
   <p class="muted" style="margin-top:40px">
-    Datenquelle: Neuland-API (Neuland Ingolstadt e.V.), täglich automatisch archiviert.
+    Datenquelle: Speiseplan-Feed des Studierendenwerks Erlangen-Nürnberg, täglich automatisch archiviert.
     Das Archiv beginnt erst mit dem ersten Abruf – frühere Jahre sind nicht enthalten.
   </p>
 </main>
@@ -106,7 +105,7 @@
   }
 
   function render() {
-    var opts = { includeStatic: $("static").checked, category: $("category").value };
+    var opts = { category: $("category").value };
     var term = $("term").value;
     var res = MensaAnalysis.analyze(rows, opts, term);
 
@@ -171,7 +170,7 @@
     });
   }
 
-  ["term", "category", "static"].forEach(function (id) {
+  ["term", "category"].forEach(function (id) {
     $(id).addEventListener(id === "term" ? "input" : "change", render);
   });
 
