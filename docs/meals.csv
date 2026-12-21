@@ -28,11 +28,15 @@ date,restaurant,slot,category,name_de,price_student,price_employee,price_guest,a
 2026-12-18,mensa-ingolstadt,Essen 8,Hauptgericht,Serbisches Reisfleisch vom Schwein,3.43,4.63,6.86,Wz|Mi,S,302,2026-12-18,2026-12-19
 2026-12-18,mensa-ingolstadt,Suppe,Suppe,Karottensuppe,0.9,0.95,1.1,1|Wz|Mi,V,152,2026-12-18,2026-12-19
 2026-12-18,mensa-ingolstadt,Suppe,Suppe,Karottensuppe in der Eintopfschale mit Brötchen,1.6,2.6,3.2,1|Wz|Mi|Ro|Ge,V,306,2026-12-18,2026-12-19
-2026-12-21,mensa-ingolstadt,Essen 2,Hauptgericht,Hütten Cordon Bleu vom Schwein mit Zitrone,2.56,3.76,5.12,4|7|12|Wz|Ei|Mi,S,391,2026-12-19,2026-12-20
-2026-12-21,mensa-ingolstadt,Essen 7,Hauptgericht,Gegrilltes Seehechtfilet auf Tomaten-Zucchinigemüse mit Kräuterkartoffeln und einem Himbeerjoghurt,,,,Wz|Fi|Mi,F|MV|MSC,575,2026-12-18,2026-12-20
-2026-12-22,mensa-ingolstadt,Essen 1,Hauptgericht,"Hähnchenstreifen mit Kichererbsen ""Tajine Art"" mit Reis",3.63,4.83,7.26,Gf|Man,Gf|G,630,2026-12-18,2026-12-20
-2026-12-22,mensa-ingolstadt,Essen 4,Hauptgericht,Soja-Mais-Chili mit Paprikareis,5.39,6.59,10.78,Wz|So|Sel|Sen,veg,888,2026-12-18,2026-12-20
-2026-12-22,mensa-ingolstadt,Essen 7,Hauptgericht,Spinattortellini in Käsesoße mit gekochtem Schinken,,,,Wz|Ei|Mi|1|4|7|12,S,789,2026-12-18,2026-12-20
-2026-12-23,mensa-ingolstadt,Essen 1,Hauptgericht,Hähnchen Nuggets mit Aioli (Knoblauchmayonnaise) und Nudelsalat,3.89,5.09,7.78,Wz|5|Ei|Sen|1|4|7|9|Su,G,1108,2026-12-18,2026-12-20
-2026-12-23,mensa-ingolstadt,Essen 4,Hauptgericht,Fingernudeln in Bergkäsesoße mit geröstetem Wirsing und gehackten Haselnüssen,3.22,4.57,6.44,Wz|Mi|Hs,V,811,2026-12-18,2026-12-20
-2026-12-23,mensa-ingolstadt,Essen 5,Hauptgericht,"Blumenkohlragout ""Indische Art"" (scharf) mit Basmatireis",2.69,4.57,5.38,7|Wz|So|Sel,veg,515,2026-12-18,2026-12-20
+2026-12-21,mensa-ingolstadt,Essen 1,Hauptgericht,Schaschlikpfanne vom Schwein mit Nudeln,3.39,4.59,6.78,1|4|7|12|Gf|Wz,S,1196,2026-12-21,2026-12-21
+2026-12-21,mensa-ingolstadt,Essen 2,Hauptgericht,Quinoa Erbsen Frikadelle mit Senf Dip,2.83,4.03,5.66,Gf|Sen|So,Gf|veg,654,2026-12-21,2026-12-21
+2026-12-21,mensa-ingolstadt,Essen 7,Hauptgericht,Gegrilltes Seehechtfilet auf Tomaten-Zucchinigemüse mit Kräuterkartoffeln,5.69,6.89,11.38,Wz|Fi|Mi,F|MV|MSC,575,2026-12-21,2026-12-21
+2026-12-21,mensa-ingolstadt,Essen 8,Hauptgericht,Schaschlikpfanne vom Schwein mit Spätzle,3.39,4.59,6.78,1|4|7|12|Gf|Wz|Ei,S,1198,2026-12-21,2026-12-21
+2026-12-21,mensa-ingolstadt,Suppe,Suppe,Kräuterrahmsuppe,0.9,0.95,1.1,Mi|Wz|Sel,V,181,2026-12-21,2026-12-21
+2026-12-21,mensa-ingolstadt,Suppe,Suppe,Kräuterrahmsuppe in der Eintopfschale mit Kaiserbrötchen,1.6,2.6,3.2,Mi|Wz|Sel|Ro|Ge,V,339,2026-12-21,2026-12-21
+2026-12-22,mensa-ingolstadt,Essen 1,Hauptgericht,"Hähnchenstreifen mit Kichererbsen ""Tajine Art"" mit Reis",3.63,4.83,7.26,Gf|Man,Gf|G,630,2026-12-18,2026-12-21
+2026-12-22,mensa-ingolstadt,Essen 4,Hauptgericht,Soja-Mais-Chili mit Paprikareis,5.39,6.59,10.78,Wz|So|Sel|Sen,veg,888,2026-12-18,2026-12-21
+2026-12-22,mensa-ingolstadt,Essen 7,Hauptgericht,Spinattortellini in Käsesoße mit gekochtem Schinken,,,,Wz|Ei|Mi|1|4|7|12,S,789,2026-12-18,2026-12-21
+2026-12-23,mensa-ingolstadt,Essen 1,Hauptgericht,Hähnchen Nuggets mit Aioli (Knoblauchmayonnaise) und Nudelsalat,3.89,5.09,7.78,Wz|5|Ei|Sen|1|4|7|9|Su,G,1108,2026-12-18,2026-12-21
+2026-12-23,mensa-ingolstadt,Essen 4,Hauptgericht,Fingernudeln in Bergkäsesoße mit geröstetem Wirsing und gehackten Haselnüssen,3.22,4.57,6.44,Wz|Mi|Hs,V,811,2026-12-18,2026-12-21
+2026-12-23,mensa-ingolstadt,Essen 5,Hauptgericht,"Blumenkohlragout ""Indische Art"" (scharf) mit Basmatireis",2.69,4.57,5.38,7|Wz|So|Sel,veg,515,2026-12-18,2026-12-21
