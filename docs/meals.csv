@@ -28,17 +28,17 @@ date,restaurant,slot,category,name_de,price_student,price_employee,price_guest,a
 2026-12-18,mensa-ingolstadt,Essen 8,Hauptgericht,Serbisches Reisfleisch vom Schwein,3.43,4.63,6.86,Wz|Mi,S,302,2026-12-18,2026-12-19
 2026-12-18,mensa-ingolstadt,Suppe,Suppe,Karottensuppe,0.9,0.95,1.1,1|Wz|Mi,V,152,2026-12-18,2026-12-19
 2026-12-18,mensa-ingolstadt,Suppe,Suppe,Karottensuppe in der Eintopfschale mit Brötchen,1.6,2.6,3.2,1|Wz|Mi|Ro|Ge,V,306,2026-12-18,2026-12-19
-2026-12-21,mensa-ingolstadt,Essen 1,Hauptgericht,Schaschlikpfanne vom Schwein mit Nudeln,3.39,4.59,6.78,1|4|7|12|Gf|Wz,S,1196,2026-12-21,2026-12-23
+2026-12-21,mensa-ingolstadt,Essen 1,Hauptgericht,Schaschlikpfanne vom Schwein mit Nudeln,3.39,4.59,6.78,1|4|7|12|Gf|Wz,S,1196,2026-12-21,2026-12-24
 2026-12-21,mensa-ingolstadt,Essen 2,Hauptgericht,Quinoa Erbsen Frikadelle mit Senf Dip,2.83,4.03,5.66,Gf|Sen|So,Gf|veg,654,2026-12-21,2026-12-21
-2026-12-21,mensa-ingolstadt,Essen 2,Hauptgericht,Rote Bete Puffer mit Senf Dip,2.83,4.03,5.66,Wz|Veg|Sen|So,,654,2026-12-22,2026-12-23
-2026-12-21,mensa-ingolstadt,Essen 7,Hauptgericht,Gegrilltes Seehechtfilet auf Tomaten-Zucchinigemüse mit Kräuterkartoffeln,5.69,6.89,11.38,Wz|Fi|Mi,F|MV|MSC,575,2026-12-21,2026-12-23
-2026-12-21,mensa-ingolstadt,Essen 8,Hauptgericht,Schaschlikpfanne vom Schwein mit Spätzle,3.39,4.59,6.78,1|4|7|12|Gf|Wz|Ei,S,1198,2026-12-21,2026-12-23
-2026-12-21,mensa-ingolstadt,Suppe,Suppe,Kräuterrahmsuppe,0.9,0.95,1.1,Mi|Wz|Sel,V,181,2026-12-21,2026-12-23
-2026-12-21,mensa-ingolstadt,Suppe,Suppe,Kräuterrahmsuppe in der Eintopfschale mit Kaiserbrötchen,1.6,2.6,3.2,Mi|Wz|Sel|Ro|Ge,V,339,2026-12-21,2026-12-23
-2026-12-22,mensa-ingolstadt,Essen 5,Hauptgericht,MSC Schollenfilet gebacken mit Dillmayonnaise und Kartoffeln,3.78,4.98,7.56,Wz|Fi|5|Ei|Mi|Sen,F|MSC,777,2026-12-22,2026-12-23
-2026-12-22,mensa-ingolstadt,Essen 7,Hauptgericht,"Hähnchenstreifen mit Kichererbsen ""Tajine Art"" mit Reis",3.54,4.74,7.08,Gf|Man,Gf|G,630,2026-12-22,2026-12-23
-2026-12-22,mensa-ingolstadt,Essen 8,Hauptgericht,Soja-Mais-Chili mit Reis,2.98,4.57,5.96,7|Wz|So|Sel|Sen,veg,897,2026-12-22,2026-12-23
-2026-12-22,mensa-ingolstadt,Suppe,Suppe,Linsen-Curryeintopf,0.9,0.95,1.1,Wz,veg,370,2026-12-22,2026-12-23
-2026-12-22,mensa-ingolstadt,Suppe,Suppe,Linsen-Curryeintopf in der Eintopfschale mit Brötchen,1.6,2.6,3.2,Wz|Ro|Ge,veg,524,2026-12-22,2026-12-23
-2026-12-23,mensa-ingolstadt,Essen 7,Hauptgericht,Tortelloni Ricotta mit Käsesoße auf Wunsch mit gekochtem Schinken,3.64,4.84,7.28,Wz|Ei|Mi|1|4|7|12,S,698,2026-12-23,2026-12-23
-2026-12-23,mensa-ingolstadt,Essen 8,Hauptgericht,Tortelloni gefüllt mit Ricotta und Spinat in Tomatensoße,2.84,4.57,5.68,Wz|Ei|Mi|1|Sel,V,545,2026-12-22,2026-12-23
+2026-12-21,mensa-ingolstadt,Essen 2,Hauptgericht,Rote Bete Puffer mit Senf Dip,2.83,4.03,5.66,Wz|Veg|Sen|So,,654,2026-12-22,2026-12-24
+2026-12-21,mensa-ingolstadt,Essen 7,Hauptgericht,Gegrilltes Seehechtfilet auf Tomaten-Zucchinigemüse mit Kräuterkartoffeln,5.69,6.89,11.38,Wz|Fi|Mi,F|MV|MSC,575,2026-12-21,2026-12-24
+2026-12-21,mensa-ingolstadt,Essen 8,Hauptgericht,Schaschlikpfanne vom Schwein mit Spätzle,3.39,4.59,6.78,1|4|7|12|Gf|Wz|Ei,S,1198,2026-12-21,2026-12-24
+2026-12-21,mensa-ingolstadt,Suppe,Suppe,Kräuterrahmsuppe,0.9,0.95,1.1,Mi|Wz|Sel,V,181,2026-12-21,2026-12-24
+2026-12-21,mensa-ingolstadt,Suppe,Suppe,Kräuterrahmsuppe in der Eintopfschale mit Kaiserbrötchen,1.6,2.6,3.2,Mi|Wz|Sel|Ro|Ge,V,339,2026-12-21,2026-12-24
+2026-12-22,mensa-ingolstadt,Essen 5,Hauptgericht,MSC Schollenfilet gebacken mit Dillmayonnaise und Kartoffeln,3.78,4.98,7.56,Wz|Fi|5|Ei|Mi|Sen,F|MSC,777,2026-12-22,2026-12-24
+2026-12-22,mensa-ingolstadt,Essen 7,Hauptgericht,"Hähnchenstreifen mit Kichererbsen ""Tajine Art"" mit Reis",3.54,4.74,7.08,Gf|Man,Gf|G,630,2026-12-22,2026-12-24
+2026-12-22,mensa-ingolstadt,Essen 8,Hauptgericht,Soja-Mais-Chili mit Reis,2.98,4.57,5.96,7|Wz|So|Sel|Sen,veg,897,2026-12-22,2026-12-24
+2026-12-22,mensa-ingolstadt,Suppe,Suppe,Linsen-Curryeintopf,0.9,0.95,1.1,Wz,veg,370,2026-12-22,2026-12-24
+2026-12-22,mensa-ingolstadt,Suppe,Suppe,Linsen-Curryeintopf in der Eintopfschale mit Brötchen,1.6,2.6,3.2,Wz|Ro|Ge,veg,524,2026-12-22,2026-12-24
+2026-12-23,mensa-ingolstadt,Essen 7,Hauptgericht,Tortelloni Ricotta mit Käsesoße auf Wunsch mit gekochtem Schinken,3.64,4.84,7.28,Wz|Ei|Mi|1|4|7|12,S,698,2026-12-23,2026-12-24
+2026-12-23,mensa-ingolstadt,Essen 8,Hauptgericht,Tortelloni gefüllt mit Ricotta und Spinat in Tomatensoße,2.84,4.57,5.68,Wz|Ei|Mi|1|Sel,V,545,2026-12-22,2026-12-24
